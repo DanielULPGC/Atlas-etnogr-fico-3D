@@ -1,4 +1,4 @@
-# Atlas etnográfico (v1.3, manual completo + línea temporal del cap. 2 correlacionada con «Ser humanos»)
+# Atlas etnográfico (v1.5, manual completo + línea temporal + 7.ª ed. + herramientas de la asignatura UNED 66032102)
 
 Recurso web 3D (Three.js 0.160.0) basado en Miller, B. (2011). *Antropología cultural* (5.ª ed.). Pearson Educación.
 
@@ -29,3 +29,15 @@ Licencia: CC BY-NC 4.0 (contenidos propios). Cartografía: Natural Earth (domini
 - `js/cronologia.js`: vista SVG en escala logarítmica para los capítulos declarados en `ATLAS.cronologia`.
 - `modulos/correlaciones.js`: edades numéricas de los casos del cap. 2 (manual y datación actual) y enlaces a «Ser humanos» (anclas `#e-<especie>` y `#sNN`). Copia las edades de especie y etapas de «Ser humanos» v0.8: si ese recurso cambia, actualice este fichero.
 - Enlace directo: añada `#cronologia` a la dirección del atlas para abrirla.
+
+## Correspondencia con la 7.ª edición (v1.4)
+- `modulos/edicion-7.js`: Miller, B. (2016). *Antropología cultural* (7.ª ed.). Pearson Educación. ISBN 978-84-9035-499-5.
+- La 5.ª ed. sigue siendo la base; la 7.ª se añade como capa: equivalencia de capítulos (los caps. 10 y 11 de la 5.ª se funden en el 10 de la 7.ª; los caps. 12-16 pasan a 11-15), páginas de cada caso y de cada término del glosario.
+- Selector «5.ª ed. / 7.ª ed.» en la cabecera (la elección se recuerda en el navegador).
+- Las páginas de la 7.ª se han localizado automáticamente: `autor` (por el apellido del autor del estudio), `tema` (solo por pueblo o lugar: por verificar) o sin localizar. Glosario: lista de términos clave del final de cada capítulo o, en su defecto, primera aparición. Requiere revisión manual.
+
+## Asignatura «Antropología» (UNED, 66032102) (v1.5)
+- `modulos/uned-66032102.js`: datos de la guía 2026/2027 (consultada el 2-11-2026): 9 temas y sus capítulos de la 7.ª ed., examen (10 preguntas, 120 min, +1/−0,5/0, aprobado con 5, sin material) y PEC (1.500-2.000 palabras, hasta 1 punto). Datos perecederos.
+- `js/estudio.js`: botón «Asignatura» (o `#uned`): panel de temas, simulacro de examen con reloj y la puntuación de la guía, práctica por tema con corrección inmediata, tarjetas de conceptos (cajas de Leitner), plan de estudio según la fecha de examen y guía de la PEC con contador de palabras.
+- Banco: 80 preguntas propias de autoevaluación + preguntas de repaso generadas del glosario y de los casos del atlas. No son preguntas de exámenes de la UNED.
+- Progreso y borrador de la PEC solo en el navegador (localStorage).

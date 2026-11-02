@@ -4,6 +4,7 @@
  */
 import { crearGlobo } from "./globo.js";
 import { crearCronologia } from "./cronologia.js";
+import { crearEstudio } from "./estudio.js";
 
 document.documentElement.lang = "es";
 const A = window.ATLAS;
@@ -37,6 +38,26 @@ for (const parte of A.partes) {
 }
 const porId = new Map(casos.map(c => [c.id, c]));
 
+/* ---------- Edición de referencia (5.ª base; 7.ª como capa de correspondencia) ---------- */
+const ED7 = A.ediciones?.["7"] || null;
+const leerL = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const guardarL = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+let edicion = ED7 && leerL("atlas-edicion") === "7" ? "7" : "5";
+function ref7(c) {
+  const n = ED7.equivalencia[c.cap], r = ED7.casos[c.id];
+  return { cap: n, titulo: ED7.capitulos[n].titulo, p: r ? r[0] : null, modo: r ? r[1] : null };
+}
+const pag = p => (/[-,]/.test(p) ? "pp. " : "p. ") + p;
+function textoRef(c, ed) {
+  if (ed === "5") return `Cap. ${c.cap}, ${capitulos.get(c.cap).titulo}, ${pag(c.p)}`;
+  const r = ref7(c);
+  return `Cap. ${r.cap}, ${r.titulo}, ` + (r.p ? pag(r.p) + (r.modo === "tema" ? " (por verificar)" : "") : "página no localizada");
+}
+const refCorta = c => {
+  if (edicion === "5") return `Cap. ${c.cap} · p. ${c.p}`;
+  const r = ref7(c); return `7.ª · Cap. ${r.cap}` + (r.p ? ` · p. ${r.p}` : "");
+};
+
 const estado = { cap: null, caso: null, vista: "capitulo", busqueda: "", recorrido: null };
 
 /* ---------- Globo ---------- */
@@ -64,9 +85,9 @@ function pintarRotulo() {
   if (!c || !p || !p.visible) { rotulo.hidden = true; return; }
   rotulo.hidden = false;
   rotulo.style.left = p.x + "px"; rotulo.style.top = p.y + "px";
-  if (rotulo.dataset.id !== id) {
-    rotulo.dataset.id = id;
-    rotulo.replaceChildren(c.nombre, el("small", {}, `Cap. ${c.cap} · p. ${c.p}`));
+  if (rotulo.dataset.id !== id + edicion) {
+    rotulo.dataset.id = id + edicion;
+    rotulo.replaceChildren(c.nombre, el("small", {}, refCorta(c)));
   }
 }
 
@@ -74,6 +95,22 @@ function pintarRotulo() {
 const crono = crearCronologia($("#cronologia"), { porId, onCaso: id => abrirCaso(id, { volar: true }) });
 function abrirCronologia(n) { if (estado.cap !== n) abrirCapitulo(n); crono.abrir(n); if (estado.caso) crono.marcar(estado.caso); }
 const SH = () => window.ATLAS.correlaciones?.serHumanos;
+
+/* Asignatura (ATLAS.asignatura): herramientas de estudio y examen */
+const anunciar = t => { const an = document.getElementById("anuncio"); if (an) an.textContent = t; };
+const marcarEstudio = on => { const b = $("#btn-estudio"); if (b) b.setAttribute("aria-pressed", on ? "true" : "false"); };
+const estudio = crearEstudio({
+  A, el, poner, ficha: document.getElementById("ficha"), capitulos, casos,
+  cabecera: (...a) => cabecera(...a), abrirCapitulo: (...a) => abrirCapitulo(...a),
+  getEdicion: () => edicion, setEdicion: ed => cambiarEdicion(ed), anunciar,
+  vistaActual: () => estado.vista,
+  alAbrir: () => {
+    terminarRecorrido(); if (crono.abierta()) crono.cerrar();
+    estado.vista = "estudio"; estado.caso = null; if (globo) globo.marcar(null);
+    pintarListaCasos(); marcarEstudio(true);
+    if (window.matchMedia("(max-width: 900px)").matches) document.getElementById("ficha").scrollIntoView({ block: "start" });
+  }
+});
 
 /* Tema: el globo lee los tokens CSS */
 const refrescarTema = () => { if (!globo) return; globo.actualizarTema(); globo.recolorear(c => colorParte(porId.get(c.id).parte)); pintarLeyenda(); };
@@ -94,7 +131,8 @@ function pintarIndice() {
       caps.append(el("li", {}, el("button", {
         class: "cap-btn", type: "button", disabled: !capitulos.has(cap.n), "aria-current": activo ? "true" : null,
         onclick: () => abrirCapitulo(cap.n, { volar: true })
-      }, el("span", { class: "mono" }, String(cap.n).padStart(2, "0")), cap.titulo)));
+      }, el("span", { class: "mono" }, String(cap.n).padStart(2, "0")), cap.titulo,
+        edicion === "7" ? el("span", { class: "mono eq", title: "Capítulo equivalente en la 7.ª ed." }, "7.ª: " + ED7.equivalencia[cap.n]) : null)));
     }
     ul.append(el("li", {},
       el("div", { class: "parte-cab" },
@@ -152,8 +190,13 @@ function cabecera(etq, titulo, sub) {
 function vistaCapitulo(n) {
   const cap = capitulos.get(n); const lista = casos.filter(c => c.cap === n);
   const conAct = lista.filter(c => c.actualizacion).length;
-  poner(ficha, 
-    cabecera(`Parte ${["I", "II", "III", "IV", "V"][cap.parte - 1]} · Capítulo ${n} · pp. ${cap.paginas}`, cap.titulo),
+  const n7 = ED7 && ED7.equivalencia[n], c7 = n7 && ED7.capitulos[n7];
+  const fusion = n7 === 10 && (n === 10 || n === 11);
+  poner(ficha,
+    edicion === "7"
+      ? cabecera(`7.ª ed. · Capítulo ${n7} · pp. ${c7.paginas}`, c7.titulo, `En la 5.ª ed.: cap. ${n}, «${cap.titulo}», pp. ${cap.paginas}.` + (fusion ? " La 7.ª ed. funde los caps. 10 y 11 de la 5.ª en uno." : ""))
+      : cabecera(`Parte ${["I", "II", "III", "IV", "V"][cap.parte - 1]} · Capítulo ${n} · pp. ${cap.paginas}`, cap.titulo,
+          c7 ? `En la 7.ª ed.: cap. ${n7}, «${c7.titulo}», pp. ${c7.paginas}.` : null),
     el("div", { class: "cifras" },
       el("div", {}, el("strong", {}, String(lista.length)), "casos en el globo"),
       el("div", {}, el("strong", {}, String(cap.glosario.length)), "conceptos"),
@@ -177,7 +220,9 @@ function vistaCaso(c) {
   const meta = el("dl", { class: "meta" },
     el("dt", {}, "Estudio"), el("dd", {}, [c.estudio?.quien, c.estudio?.anio].filter(Boolean).join(", ")),
     c.antiguedad ? [el("dt", {}, "Antigüedad"), el("dd", { class: "mono" }, c.antiguedad)] : null,
-    el("dt", {}, "Manual"), el("dd", {}, `Cap. ${c.cap}, ${cap.titulo}, p. ${c.p}`),
+    (ED7 ? (edicion === "7" ? ["7", "5"] : ["5", "7"]) : ["5"]).map(ed => [
+      el("dt", {}, ed === "5" ? "5.ª ed." : "7.ª ed."),
+      el("dd", {}, textoRef(c, ed), ed === "7" ? el("small", {}, ref7(c).modo === "autor" ? "Página localizada automáticamente por el autor del estudio." : "Localización automática pendiente de revisión.") : null)]).flat(),
     el("dt", {}, "Ubicación"), el("dd", { class: "mono" }, fmtCoord(c.lat, c.lon) + (c.aprox ? "  (aprox.)" : "")));
   const act = c.actualizacion ? el("section", { class: "seccion aviso", "aria-label": "Nota de actualización" },
     el("h3", {}, "Actualización posterior al manual"), el("p", {}, c.actualizacion.texto),
@@ -226,7 +271,12 @@ function vistaGlosario(n) {
   const cap = capitulos.get(n);
   poner(ficha, 
     cabecera(`Capítulo ${n} · glosario`, "Conceptos clave", "Definiciones de redacción propia; la página remite al manual."),
-    el("dl", { class: "glosario" }, cap.glosario.map(g => el("div", {}, el("dt", {}, g.t, el("span", { class: "mono" }, "p. " + g.p)), el("dd", {}, g.d)))),
+    edicion === "7" ? el("p", { class: "nota-ed" }, `Páginas de la 7.ª ed. (cap. ${ED7.equivalencia[n]}): según la lista de términos clave del capítulo o, si no figura en ella, primera aparición del término; localización automática, «—» si no aparece con esa forma.`) : null,
+    el("dl", { class: "glosario" }, cap.glosario.map(g => {
+      const p7 = ED7 ? ED7.glosario[`${n}|${g.t}`] : null;
+      const pag = edicion === "7" ? (p7 ? `p. ${p7} (7.ª)` : "— (7.ª)") : "p. " + g.p;
+      return el("div", {}, el("dt", {}, g.t, el("span", { class: "mono" }, pag)), el("dd", {}, g.d));
+    })),
     el("div", { class: "nav-ficha" }, el("button", { class: "boton", type: "button", onclick: () => abrirCapitulo(n) }, "Volver al capítulo"), el("button", { class: "boton", type: "button", onclick: () => vistaTest(n) }, "Autoevaluación")));
   $("#ficha-titulo").focus({ preventScroll: true });
 }
@@ -257,7 +307,8 @@ function vistaTest(n) {
     resultado.textContent = `${ok} de ${cap.test.length} respuestas correctas. Revise las explicaciones y la página indicada.`;
   });
   form.addEventListener("reset", () => { form.querySelectorAll(".opcion").forEach(l => l.classList.remove("correcta", "incorrecta")); form.querySelectorAll(".explicacion").forEach(e => e.hidden = true); resultado.textContent = ""; });
-  poner(ficha, cabecera(`Capítulo ${n} · autoevaluación`, "Compruebe lo aprendido", `${cap.test.length} preguntas de opción múltiple`), form,
+  poner(ficha, cabecera(`Capítulo ${n} · autoevaluación`, "Compruebe lo aprendido", `${cap.test.length} preguntas de opción múltiple`),
+    edicion === "7" ? el("p", { class: "nota-ed" }, "Las páginas citadas en las explicaciones remiten a la 5.ª ed.") : null, form,
     el("div", { class: "nav-ficha" }, el("button", { class: "boton", type: "button", onclick: () => abrirCapitulo(n) }, "Volver al capítulo")));
   $("#ficha-titulo").focus({ preventScroll: true });
 }
@@ -266,6 +317,7 @@ function vistaTest(n) {
 function abrirCapitulo(n, { volar = false } = {}) {
   terminarRecorrido();
   if (crono.abierta() && crono.capitulo() !== n) crono.cerrar();
+  marcarEstudio(false);
   estado.cap = n; estado.caso = null; estado.vista = "capitulo"; estado.busqueda = ""; $("#buscar").value = "";
   if (globo) globo.marcar(null);
   pintarIndice(); vistaCapitulo(n);
@@ -282,6 +334,7 @@ function abrirCaso(id, { volar = false } = {}) {
   const c = porId.get(id); if (!c) return;
   if (estado.recorrido && !estado.recorrido.ids.includes(id)) terminarRecorrido();
   if (c.cap !== estado.cap && !estado.busqueda) { estado.cap = c.cap; pintarIndice(); }
+  marcarEstudio(false);
   estado.caso = id; estado.vista = "caso";
   if (crono.abierta()) { if (crono.capitulo() === c.cap) crono.marcar(id); else crono.cerrar(); }
   if (globo) { globo.marcar(id); if (volar) globo.enfocar(c.lat, c.lon); }
@@ -321,6 +374,10 @@ function presentar(on) {
 $("#btn-cronologia").addEventListener("click", () => {
   if (crono.abierta()) crono.cerrar(); else abrirCronologia(2);
 });
+if (estudio.disponible) {
+  $("#btn-estudio").hidden = false;
+  $("#btn-estudio").addEventListener("click", () => { if (estado.vista === "estudio") abrirCapitulo(estado.cap); else estudio.abrir("panel"); });
+}
 $("#btn-presentar").addEventListener("click", () => presentar(!document.body.classList.contains("modo-presentacion")));
 document.addEventListener("keydown", ev => {
   if (ev.key === "Escape" && crono.abierta()) { crono.cerrar(); return; }
@@ -332,7 +389,31 @@ document.addEventListener("keydown", ev => {
 });
 
 /* ---------- Arranque ---------- */
-$("#fuente").textContent = A.fuente.cita + " ISBN " + A.fuente.isbn + ". " + A.fuente.nota;
+function pintarFuente() {
+  const f = edicion === "7" ? ED7 : A.fuente;
+  $("#fuente").textContent = f.cita + " ISBN " + f.isbn + ". " + A.fuente.nota +
+    (ED7 ? (edicion === "7" ? " Base del atlas: 5.ª ed.; las páginas de la 7.ª se han localizado automáticamente." : " Disponible la correspondencia con la 7.ª ed. (2016).") : "");
+}
+function cambiarEdicion(ed) {
+  if (!ED7 || ed === edicion) return;
+  edicion = ed; guardarL("atlas-edicion", ed);
+  document.querySelectorAll("#edicion [data-ed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ed === ed ? "true" : "false"));
+  pintarFuente(); pintarIndice(); rotulo.dataset.id = "";
+  if (estado.vista === "estudio") estudio.refrescar();
+  else if (estado.vista === "caso" && estado.caso) vistaCaso(porId.get(estado.caso));
+  else if (estado.vista === "glosario") vistaGlosario(estado.cap);
+  else if (estado.vista === "test") vistaTest(estado.cap);
+  else vistaCapitulo(estado.cap);
+  const an = $("#anuncio"); if (an) an.textContent = `Referencias según la ${ed}.ª edición del manual`;
+}
+if (ED7) {
+  $("#edicion").hidden = false;
+  document.querySelectorAll("#edicion [data-ed]").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.ed === edicion ? "true" : "false");
+    b.addEventListener("click", () => cambiarEdicion(b.dataset.ed));
+  });
+}
+pintarFuente();
 pintarLeyenda();
 const capInicial = Number(leer("atlas-cap")) || [...capitulos.keys()][0];
 abrirCapitulo(capitulos.has(capInicial) ? capInicial : [...capitulos.keys()][0]);
@@ -340,3 +421,4 @@ if (leer("atlas-presentacion") === "1") presentar(true);
 const ancla = location.hash.slice(1);
 if (porId.has(ancla)) abrirCaso(ancla, { volar: true });
 else if (ancla === "cronologia" && crono.disponible(2)) abrirCronologia(2);
+else if (ancla === "uned" && estudio.disponible) estudio.abrir("panel");
