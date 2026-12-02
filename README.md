@@ -49,3 +49,10 @@ Licencia: CC BY-NC 4.0 (contenidos propios). Cartografía: Natural Earth (domini
 - `aviso`: erratas del manual o de su traducción y datos superados desde 2016 («Lee con cautela»). Las actualizaciones citan su fuente institucional (ONU, OIM, ACNUR, OIT, Pew Research Center, UIP); son perecederas.
 - Vista «Contenidos del capítulo» desde cada ficha (botón «Leer los contenidos»), con índice de bloques, enlaces a los casos del globo y navegación entre capítulos. En modo lectura la ficha se ensancha.
 - Las páginas de los apartados remiten a la 7.ª ed.; en modo 5.ª ed. se indica además el intervalo del capítulo en la 5.ª.
+
+## Ampliación de los contenidos (v1.7)
+
+- Nueva capa `modulos/ampliacion-1.js` … `ampliacion-16.js` (`ATLAS.ampliacion[n]["bloque|apartado"]`), que añade a cada apartado del desarrollo v1.6 entre dos y cinco párrafos redactados a partir de la 7.ª edición (unas 65.000 palabras en total; entre 4.800 y 8.600 palabras visibles por capítulo).
+- Las ampliaciones resumen con palabras propias casos, autores, cifras y recuadros (Culturama, «Piensa como un antropólogo», «La antropología funciona», «Una mirada al entorno»); no reproducen el texto del manual.
+- Las erratas del manual y los datos superados se señalan en línea con «(dato actualizado: …)», «(dato corregido: …)» o «(precisión: …)»; las cifras demográficas y estadísticas posteriores a 2016 son perecederas y conviene contrastarlas con la fuente citada antes de usarlas en una evaluación.
+- `js/app.js` muestra los párrafos de ampliación tras el texto de cada apartado, sin cambios en la interfaz.

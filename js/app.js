@@ -276,6 +276,7 @@ function navegacionCaso(c) {
 /* ---------- Contenidos ampliados (ATLAS.desarrollo) ---------- */
 const DES = A.desarrollo || {};
 const P5 = A.desarrolloP5 || {};
+const AMP = A.ampliacion || {};
 function vistaContenidos(n, ancla) {
   estado.vista = "contenidos"; estado.cap = n;
   const cap = capitulos.get(n), d = DES[n];
@@ -291,6 +292,7 @@ function vistaContenidos(n, ancla) {
     b.apartados.map((ap, ai) => el("article", { class: "apartado" },
       el("h4", {}, ap.titulo, el("span", { class: "mono sub" }, `  ${pagAp(bi, ai, ap)}`)),
       ap.texto.map(t => el("p", {}, t)),
+      (AMP[n]?.[`${bi}|${ai}`] || []).map(t => el("p", {}, t)),
       ap.aviso ? el("p", { class: "aviso-apartado" }, el("strong", {}, "Lee con cautela. "), ap.aviso) : null,
       ap.casos?.length ? el("p", { class: "casos-apartado" }, el("span", { class: "etiqueta" }, "En el globo"),
         ap.casos.filter(id => porId.has(id)).map(id => el("button", { class: "boton chico", type: "button", onclick: () => abrirCaso(id, { volar: true }) }, porId.get(id).nombre))) : null))));
