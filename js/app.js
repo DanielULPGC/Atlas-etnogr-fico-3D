@@ -183,6 +183,7 @@ function pintarLeyenda() {
 const ficha = $("#ficha");
 
 function cabecera(etq, titulo, sub) {
+  document.body.classList.toggle("modo-lectura", estado.vista === "contenidos");
   const an = document.getElementById("anuncio"); if (an) an.textContent = `${etq}: ${titulo}`;
   return el("header", { class: "ficha-cab" }, el("span", { class: "etiqueta" }, etq), el("h2", { tabindex: "-1", id: "ficha-titulo" }, titulo), sub ? el("p", { class: "lugar" }, sub) : null);
 }
@@ -202,6 +203,12 @@ function vistaCapitulo(n) {
       el("div", {}, el("strong", {}, String(cap.glosario.length)), "conceptos"),
       el("div", {}, el("strong", {}, String(conAct)), "notas de actualización")),
     el("section", { class: "seccion" }, el("h3", {}, "Grandes preguntas"), el("ol", { class: "preguntas" }, cap.preguntas.map(p => el("li", {}, p)))),
+    DES[n] ? el("section", { class: "seccion" }, el("h3", {}, "Contenidos del capítulo"),
+      el("p", { class: "texto-sm" }, DES[n].enfoque),
+      el("ol", { class: "indice-contenidos" }, DES[n].bloques.map((b, i) => el("li", {},
+        el("button", { class: "enlace", type: "button", onclick: () => vistaContenidos(n, `b${i}`) }, b.titulo),
+        el("span", { class: "mono sub" }, ` · ${b.apartados.length} apartados`)))),
+      el("div", { class: "nav-ficha" }, el("button", { class: "boton primario", type: "button", onclick: () => vistaContenidos(n) }, "Leer los contenidos"))) : null,
     el("section", { class: "seccion" }, el("h3", {}, "Recorrido guiado"), el("p", { class: "texto" }, cap.recorrido.intro)),
     el("div", { class: "nav-ficha" },
       el("button", { class: "boton primario", type: "button", onclick: () => iniciarRecorrido(n) }, "Iniciar recorrido"),
@@ -264,6 +271,52 @@ function navegacionCaso(c) {
     el("button", { class: "boton", type: "button", disabled: !ant, onclick: () => ant && abrirCaso(ant.id, { volar: true }) }, "Anterior"),
     el("button", { class: "boton", type: "button", disabled: !sig, onclick: () => sig && abrirCaso(sig.id, { volar: true }) }, "Siguiente"),
     el("button", { class: "boton", type: "button", onclick: () => abrirCapitulo(c.cap) }, "Volver al capítulo"));
+}
+
+/* ---------- Contenidos ampliados (ATLAS.desarrollo) ---------- */
+const DES = A.desarrollo || {};
+const P5 = A.desarrolloP5 || {};
+function vistaContenidos(n, ancla) {
+  estado.vista = "contenidos"; estado.cap = n;
+  const cap = capitulos.get(n), d = DES[n];
+  const n7 = ED7 ? ED7.equivalencia[n] : null;
+  const pagAp = (bi, ai, ap) => {
+    const p5 = P5[`${n}|${bi}|${ai}`];
+    return edicion === "7" ? `7.ª ed., ${pag(ap.p7)}` : (p5 ? `5.ª ed., ${pag(p5)}` : `7.ª ed., ${pag(ap.p7)}`);
+  };
+  const toc = el("nav", { class: "toc", "aria-label": "Apartados del capítulo" }, el("ol", {}, d.bloques.map((b, i) => el("li", {},
+    el("a", { href: `#b${i}`, onclick: ev => { ev.preventDefault(); document.getElementById(`b${i}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); } }, b.titulo)))));
+  const bloques = d.bloques.map((b, bi) => el("section", { class: "bloque", id: `b${bi}`, "aria-labelledby": `bt${bi}` },
+    el("h3", { id: `bt${bi}`, tabindex: "-1" }, b.titulo, el("span", { class: "mono sub" }, `  7.ª ed., ${pag(b.p7)}`)),
+    b.apartados.map((ap, ai) => el("article", { class: "apartado" },
+      el("h4", {}, ap.titulo, el("span", { class: "mono sub" }, `  ${pagAp(bi, ai, ap)}`)),
+      ap.texto.map(t => el("p", {}, t)),
+      ap.aviso ? el("p", { class: "aviso-apartado" }, el("strong", {}, "Lee con cautela. "), ap.aviso) : null,
+      ap.casos?.length ? el("p", { class: "casos-apartado" }, el("span", { class: "etiqueta" }, "En el globo"),
+        ap.casos.filter(id => porId.has(id)).map(id => el("button", { class: "boton chico", type: "button", onclick: () => abrirCaso(id, { volar: true }) }, porId.get(id).nombre))) : null))));
+  const prev = [...capitulos.keys()].filter(k => k < n && DES[k]).pop(), next = [...capitulos.keys()].find(k => k > n && DES[k]);
+  poner(ficha,
+    cabecera(`Capítulo ${n} · contenidos`, cap.titulo, n7 ? `Síntesis de estudio sobre Miller, 7.ª ed., cap. ${n7} («${ED7.capitulos[n7].titulo}»).` : null),
+    el("p", { class: "nota-ed" }, "Redacción propia a partir de la 7.ª ed. (la que usa la asignatura de la UNED): ordena y relaciona los contenidos; no sustituye la lectura del manual. Los avisos «Lee con cautela» señalan erratas y datos superados. " + (edicion === "7" ? "Páginas de la 7.ª ed." : `Las páginas de los apartados remiten a la 7.ª ed.; en la 5.ª ed. este capítulo ocupa las pp. ${cap.paginas}.`)),
+    el("p", { class: "texto" }, d.enfoque),
+    toc,
+    bloques,
+    el("section", { class: "seccion claves" }, el("h3", {}, "Ideas clave para el examen"), el("ul", {}, d.claves.map(k => el("li", {}, k)))),
+    d.distinciones?.length ? el("section", { class: "seccion" }, el("h3", {}, "No confundir"),
+      el("dl", { class: "distinciones" }, d.distinciones.map(x => el("div", {}, el("dt", {}, x.a, el("span", { class: "frente" }, " frente a "), x.b), el("dd", {}, x.nota))))) : null,
+    d.conexiones?.length ? el("section", { class: "seccion" }, el("h3", {}, "Conexiones con otros capítulos"),
+      el("ul", { class: "conexiones" }, d.conexiones.filter(x => capitulos.has(x.cap)).map(x => el("li", {},
+        el("button", { class: "enlace", type: "button", onclick: () => vistaContenidos(x.cap) }, `Cap. ${x.cap}. ${capitulos.get(x.cap).titulo}`), ": ", x.texto)))) : null,
+    el("div", { class: "nav-ficha" },
+      el("button", { class: "boton", type: "button", onclick: () => abrirCapitulo(n) }, "Volver al capítulo"),
+      el("button", { class: "boton", type: "button", onclick: () => vistaGlosario(n) }, "Glosario"),
+      el("button", { class: "boton", type: "button", onclick: () => vistaTest(n) }, "Autoevaluación")),
+    el("div", { class: "nav-ficha" },
+      prev ? el("button", { class: "boton", type: "button", onclick: () => vistaContenidos(prev) }, `← Cap. ${prev}`) : null,
+      next ? el("button", { class: "boton", type: "button", onclick: () => vistaContenidos(next) }, `Cap. ${next} →`) : null));
+  ficha.scrollTop = 0;
+  if (ancla) document.getElementById(ancla)?.scrollIntoView({ block: "start" });
+  (ancla ? document.getElementById("bt" + ancla.slice(1)) : $("#ficha-titulo"))?.focus({ preventScroll: true });
 }
 
 function vistaGlosario(n) {
@@ -401,6 +454,7 @@ function cambiarEdicion(ed) {
   pintarFuente(); pintarIndice(); rotulo.dataset.id = "";
   if (estado.vista === "estudio") estudio.refrescar();
   else if (estado.vista === "caso" && estado.caso) vistaCaso(porId.get(estado.caso));
+  else if (estado.vista === "contenidos") vistaContenidos(estado.cap);
   else if (estado.vista === "glosario") vistaGlosario(estado.cap);
   else if (estado.vista === "test") vistaTest(estado.cap);
   else vistaCapitulo(estado.cap);

@@ -1,4 +1,4 @@
-# Atlas etnográfico (v1.5, manual completo + línea temporal + 7.ª ed. + herramientas de la asignatura UNED 66032102)
+# Atlas etnográfico (v1.6, manual completo + línea temporal + 7.ª ed. + herramientas UNED 66032102 + contenidos ampliados)
 
 Recurso web 3D (Three.js 0.160.0) basado en Miller, B. (2011). *Antropología cultural* (5.ª ed.). Pearson Educación.
 
@@ -41,3 +41,11 @@ Licencia: CC BY-NC 4.0 (contenidos propios). Cartografía: Natural Earth (domini
 - `js/estudio.js`: botón «Asignatura» (o `#uned`): panel de temas, simulacro de examen con reloj y la puntuación de la guía, práctica por tema con corrección inmediata, tarjetas de conceptos (cajas de Leitner), plan de estudio según la fecha de examen y guía de la PEC con contador de palabras.
 - Banco: 80 preguntas propias de autoevaluación + preguntas de repaso generadas del glosario y de los casos del atlas. No son preguntas de exámenes de la UNED.
 - Progreso y borrador de la PEC solo en el navegador (localStorage).
+
+## Contenidos ampliados de los capítulos (v1.6)
+- `modulos/desarrollo-1.js` … `desarrollo-5.js`: `ATLAS.desarrollo[n]` para los 16 capítulos del atlas (unas 1.800-2.900 palabras por capítulo; unas 35.700 en total).
+- Redacción propia a partir de la 7.ª ed. (2016), la que usa la asignatura de la UNED. Los caps. 10 y 11 del atlas proceden ambos del cap. 10 de la 7.ª; los caps. 12-16 del atlas, de los caps. 11-15.
+- Esquema: `enfoque`, `bloques[] → apartados[] {titulo, p7, texto[], casos[], aviso?}`, `claves[]`, `distinciones[]`, `conexiones[]`.
+- `aviso`: erratas del manual o de su traducción y datos superados desde 2016 («Lee con cautela»). Las actualizaciones citan su fuente institucional (ONU, OIM, ACNUR, OIT, Pew Research Center, UIP); son perecederas.
+- Vista «Contenidos del capítulo» desde cada ficha (botón «Leer los contenidos»), con índice de bloques, enlaces a los casos del globo y navegación entre capítulos. En modo lectura la ficha se ensancha.
+- Las páginas de los apartados remiten a la 7.ª ed.; en modo 5.ª ed. se indica además el intervalo del capítulo en la 5.ª.
